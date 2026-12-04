@@ -9,6 +9,7 @@ Versioning while its public `/v1` API remains stable.
 - Add pooled async proxying, bounded caches, health-aware affinity, and safe SSE.
 - Add offline proxy/GPU benchmark harnesses and machine-readable baseline results.
 - Add readiness/liveness probes, Prometheus metrics, hardened containers, and CI.
+- Add a GPU-free demo and honor server environment settings when CLI flags are omitted.
 
 ## 0.1.0
 

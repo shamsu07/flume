@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 import uvicorn
@@ -12,7 +12,7 @@ from flume.config import Settings
 from flume.models import CompletionRequest, PackRegistrationRequest
 from flume.sdk import FlumeClient, chunks_from_files
 
-app = typer.Typer(help="Flume RAG cache compiler and vLLM proxy.")
+app = typer.Typer(help="Reusable context packs for vLLM.")
 pack_app = typer.Typer(help="Create and inspect context packs.")
 app.add_typer(pack_app, name="pack")
 console = Console()
@@ -20,35 +20,39 @@ console = Console()
 
 @app.command()
 def serve(
-    host: Annotated[str, typer.Option(help="Host to bind.")] = "127.0.0.1",
-    port: Annotated[int, typer.Option(help="Port to bind.")] = 8080,
+    host: Annotated[str | None, typer.Option(help="Host to bind.")] = None,
+    port: Annotated[int | None, typer.Option(help="Port to bind.")] = None,
     database_url: Annotated[
-        str,
+        str | None,
         typer.Option(help="SQLAlchemy database URL."),
-    ] = "sqlite:///./flume.db",
+    ] = None,
     vllm_worker: Annotated[
         list[str] | None,
         typer.Option(help="vLLM OpenAI-compatible worker URL. Repeat for multiple workers."),
     ] = None,
-    model: Annotated[str, typer.Option(help="Default model id.")] = "local-model",
-    tokenizer: Annotated[str, typer.Option(help="Default tokenizer id.")] = "local-tokenizer",
+    model: Annotated[str | None, typer.Option(help="Worker model ID.")] = None,
+    tokenizer: Annotated[str | None, typer.Option(help="Tokenizer ID or local path.")] = None,
     allow_remote_tokenizer: Annotated[
-        bool,
-        typer.Option(help="Allow Hugging Face tokenizer downloads."),
-    ] = False,
+        bool | None,
+        typer.Option(
+            "--allow-remote-tokenizer/--no-allow-remote-tokenizer",
+            help="Allow Hugging Face tokenizer downloads.",
+        ),
+    ] = None,
 ) -> None:
     from flume.api import create_app
 
-    settings = Settings(
-        host=host,
-        port=port,
-        database_url=database_url,
-        vllm_workers=vllm_worker or ["http://localhost:8000"],
-        model_id=model,
-        tokenizer_id=tokenizer,
-        allow_remote_tokenizer=allow_remote_tokenizer,
-    )
-    uvicorn.run(create_app(settings), host=host, port=port)
+    overrides: dict[str, Any] = {
+        "host": host,
+        "port": port,
+        "database_url": database_url,
+        "vllm_workers": vllm_worker,
+        "model_id": model,
+        "tokenizer_id": tokenizer,
+        "allow_remote_tokenizer": allow_remote_tokenizer,
+    }
+    settings = Settings(**{key: value for key, value in overrides.items() if value is not None})
+    uvicorn.run(create_app(settings), host=settings.host, port=settings.port)
 
 
 @pack_app.command("create")
@@ -68,7 +72,7 @@ def create_pack(
     )
     with FlumeClient(api, tenant_id=tenant) as client:
         pack = client.register_pack(request)
-    console.print(pack.model_dump_json(indent=2))
+    typer.echo(pack.model_dump_json(indent=2))
 
 
 @pack_app.command("list")

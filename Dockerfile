@@ -11,6 +11,7 @@ RUN groupadd --gid 10001 flume \
 
 COPY pyproject.toml README.md LICENSE CHANGELOG.md ./
 COPY src ./src
+COPY examples/demo.py examples/policy.txt ./examples/
 
 RUN pip install --no-cache-dir . \
     && mkdir -p /data \
