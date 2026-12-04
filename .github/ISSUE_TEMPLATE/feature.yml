@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a workflow or capability for Flume.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: Describe the workload or workflow you want to support.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+    validations:
+      required: true
