@@ -7,6 +7,7 @@ __pycache__/
 .coverage
 htmlcov/
 dist/
+bench-reports/
 
 *.db
 *.sqlite

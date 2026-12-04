@@ -1,0 +1,33 @@
+name: flume-demo
+
+services:
+  flume:
+    image: ${FLUME_DEMO_IMAGE:-flume:demo}
+    build: .
+    init: true
+    command:
+      - uvicorn
+      - demo:create_demo_app
+      - --factory
+      - --app-dir
+      - /app/examples
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"
+      interval: 2s
+      timeout: 3s
+      retries: 15

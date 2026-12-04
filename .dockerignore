@@ -1,5 +1,6 @@
 .git
 .github
+.env
 .mypy_cache
 .pytest_cache
 .ruff_cache
@@ -8,6 +9,8 @@ __pycache__
 *.db
 *.py[cod]
 *.sqlite
+*.sqlite3
+bench-reports
 benchmark-results*
 benchmarks/results
 dist

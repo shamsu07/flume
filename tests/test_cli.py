@@ -5,7 +5,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from typer.testing import CliRunner
+
 import flume.cli as cli
+from flume.config import Settings
 
 
 class FakeClient(AbstractContextManager["FakeClient"]):
@@ -79,6 +82,29 @@ def test_serve_constructs_authoritative_settings(monkeypatch) -> None:
         "host": "0.0.0.0",
         "port": 9000,
     }
+
+
+def test_serve_uses_env_for_omitted_flags(monkeypatch) -> None:
+    monkeypatch.setenv("FLUME_HOST", "127.0.0.2")
+    monkeypatch.setenv("FLUME_PORT", "8085")
+    monkeypatch.setenv("FLUME_VLLM_WORKERS", "http://first,http://second")
+    monkeypatch.setenv("FLUME_MODEL_ID", "configured-model")
+    monkeypatch.setenv("FLUME_TOKENIZER_ID", "configured-tokenizer")
+    monkeypatch.setenv("FLUME_ALLOW_REMOTE_TOKENIZER", "true")
+    monkeypatch.setattr("flume.api.create_app", lambda settings: settings)
+
+    def run(settings: Settings, *, host: str, port: int) -> None:
+        assert (host, port) == ("127.0.0.2", 8085)
+        assert settings.model_id == "override-model"
+        assert settings.tokenizer_id == "configured-tokenizer"
+        assert settings.vllm_workers == ["http://first", "http://second"]
+        assert settings.allow_remote_tokenizer is False
+
+    monkeypatch.setattr(cli.uvicorn, "run", run)
+    result = CliRunner().invoke(
+        cli.app, ["serve", "--model", "override-model", "--no-allow-remote-tokenizer"]
+    )
+    assert result.exit_code == 0, result.exception
 
 
 def test_cli_pack_and_completion_commands(monkeypatch, tmp_path: Path, capsys) -> None:
